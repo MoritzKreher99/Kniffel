@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#fdfcf7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kniffel">
+<title>Kniffel</title>
+<style>
+  :root{
+    --paper:#fdfcf7; --paper2:#f4f1e6; --shade:#ebe7d8; --ink:#1d1d1b; --line:#cfc9b8;
+    --muted:#77736a; --red:#c62828; --hl:#fff4bf; --hl2:#ffeb8a; --green:#2e7d32;
+    --hand:"Bradley Hand","Segoe Print","Chalkboard SE","Comic Sans MS",cursive;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+  button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+  .hidden{display:none!important}
+
+  /* ---------- Setup ---------- */
+  #setup{max-width:500px;margin:0 auto;padding:26px 18px 40px}
+  .logo{display:flex;align-items:center;gap:10px;border-bottom:3px double var(--ink);padding-bottom:10px;margin-bottom:6px}
+  .logo .dice{font-size:40px;line-height:1;color:var(--red)}
+  h1{margin:0;font-size:34px;letter-spacing:2px;text-transform:uppercase;font-weight:900}
+  .sub{color:var(--muted);margin:6px 0 22px}
+  h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:24px 0 10px}
+  .plist{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+  .prow{display:flex;gap:8px}
+  .prow input{flex:1;background:#fff;border:1.5px solid var(--line);color:var(--ink);
+    border-radius:10px;padding:13px;font-size:17px;outline:none}
+  .prow input:focus{border-color:var(--ink)}
+  .prow button{width:48px;border-radius:10px;border:1.5px solid var(--line);color:var(--muted);font-size:18px;background:#fff}
+  .btn{display:block;width:100%;padding:14px;border-radius:12px;font-size:17px;font-weight:600;
+    background:#fff;border:1.5px solid var(--ink)}
+  .btn.primary{background:var(--ink);color:var(--paper)}
+  .btn.ghost{border-color:var(--line);color:var(--muted)}
+  .btn + .btn{margin-top:10px}
+  .resume{margin-bottom:6px}
+  .btn.danger{background:#fff}
+  .modes{display:flex;flex-direction:column;gap:8px}
+  .mode{display:flex;gap:12px;align-items:flex-start;text-align:left;background:#fff;border:1.5px solid var(--line);
+    border-radius:12px;padding:12px 14px}
+  .mode .rb{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);margin-top:2px}
+  .mode.sel{border-color:var(--ink);background:var(--hl)}
+  .mode.sel .rb{border-color:var(--ink);box-shadow:inset 0 0 0 4px var(--hl),inset 0 0 0 10px var(--ink)}
+  .mode b{display:block;font-size:16px}
+  .mode span{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.35}
+  .seg{display:flex;border:1.5px solid var(--ink);border-radius:12px;overflow:hidden}
+  .seg button{flex:1;padding:11px 4px;font-weight:600;font-size:15px;border-left:1.5px solid var(--ink);background:#fff}
+  .seg button:first-child{border-left:0}
+  .seg button.sel{background:var(--ink);color:var(--paper)}
+  .hint{color:var(--muted);font-size:13px;margin:8px 2px 0;line-height:1.4}
+  .startwrap{margin-top:26px}
+
+  /* ---------- Game ---------- */
+  #game{display:flex;flex-direction:column;height:100%}
+  header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:3px double var(--ink);background:var(--paper)}
+  header .title{font-weight:900;font-size:19px;letter-spacing:1.5px;text-transform:uppercase;margin-right:auto;display:flex;align-items:center;gap:6px}
+  header .title span{color:var(--red);font-size:24px}
+  header .title small{white-space:nowrap;font-size:11px;letter-spacing:.5px;color:var(--muted);font-weight:600;text-transform:none}
+  .hbtn{white-space:nowrap;border:1.5px solid var(--ink);border-radius:9px;padding:7px 11px;font-size:14px;font-weight:600;background:#fff}
+  .hbtn:disabled{opacity:.3}
+  .turn{padding:9px 14px;background:var(--paper2);border-bottom:1px solid var(--line);font-size:15px;color:var(--muted)}
+  .turn{display:flex;align-items:center;gap:8px}
+  .turn #turn{flex:1}
+  .turn small{font-size:12px;font-weight:600;color:var(--muted);text-align:right}
+  .turn b{color:var(--ink);font-size:17px;background:var(--hl2);padding:1px 6px;border-radius:4px}
+  .wrap{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--paper)}
+  table{border-collapse:separate;border-spacing:0;min-width:100%}
+  th,td{padding:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line);text-align:center;white-space:nowrap}
+  .pstart{border-left:2px solid var(--ink)!important}
+  thead th{position:sticky;top:0;background:var(--paper);z-index:2;height:36px;padding:0 6px;font-size:14px;
+    font-weight:700;max-width:120px;overflow:hidden;text-overflow:ellipsis;border-bottom:2px solid var(--ink)}
+  thead tr.r2 th{top:36px;height:26px;font-size:13px;color:var(--muted);font-weight:700}
+  thead.two tr.r1 th{border-bottom:1px solid var(--line)}
+  thead th.cur{background:var(--hl2)}
+  .cat{position:sticky;left:0;background:var(--paper);z-index:1;text-align:left;padding:0 10px;
+    font-size:14px;min-width:128px;border-left:0;border-right:2px solid var(--ink)}
+  thead th.cat{z-index:3}
+  table.fit{width:100%;table-layout:fixed}
+  table.fit .cat{width:132px}
+  table.fit th:not(.cat){max-width:none}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--paper);scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink);line-height:1.25;margin-top:4px;min-width:70px;max-width:110px;padding:5px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;position:relative}
+  .chip .cn{font-size:13px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip .ct{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
+  .chip.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  .chip.now{background:var(--hl2)}
+  .chip.now::after{content:"am Zug";position:absolute;top:-7px;right:-4px;font-size:9px;font-weight:700;background:var(--ink);color:var(--paper);padding:1px 5px;border-radius:6px}
+  @media (max-width:419px){
+    .cat{min-width:108px;padding:0 6px 0 8px;font-size:13px}
+    table.fit .cat{width:108px}
+    .cat .ic{width:19px;font-size:16px}
+    .cat small{margin-left:0;font-size:10px}
+    .cat .ic + small, .cat .ic ~ small{margin-left:19px}
+    td.cell{min-width:44px}
+    thead th{font-size:13px;padding:0 3px}
+    tr.sum td{font-size:15px}
+    tr.sum .cat, tr.total .cat{font-size:13px}
+    tr.sum td .pace{font-size:9.5px}
+    .mut{font-size:11px}
+  }
+  .cat .ic{display:inline-block;width:22px;font-size:19px;vertical-align:-1px}
+  .cat small{display:block;color:var(--muted);font-size:11px;margin-top:-2px}
+  .cat .ic ~ small{margin-left:22px}
+  td.cell{height:44px;min-width:56px}
+  td.cell button{width:100%;height:44px;font-family:var(--hand);font-size:21px;color:#1a3a8c;font-weight:700}
+  td.cell.cur{background:var(--hl)}
+  td.cell button.empty{color:transparent}
+  td.cell.cur button.empty.ok::after{content:"＋";color:#b8a65a;font-family:-apple-system,sans-serif;font-size:16px}
+  td.cell button.locked{cursor:default;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.045) 6px 7px)}
+  td.cell button.zero{color:var(--muted);font-family:var(--hand)}
+  td.cell button.zero::before{content:"—";}
+  td.cell button.zero span{display:none}
+  td.cell button.flash{animation:fl .7s}
+  @keyframes fl{from{background:var(--hl2)}to{background:transparent}}
+  tr.sum td{background:var(--paper2);font-weight:700;height:38px;font-size:16px;font-variant-numeric:tabular-nums}
+  tr.sum .cat{background:var(--paper2)}
+  tr.sum td.cur{background:#f6ecb8}
+  tr.sum td .pace{display:block;font-size:10.5px;font-weight:600;margin-top:-1px}
+  .pace.pos{color:var(--green)} .pace.neg{color:var(--red)}
+  tr.bonus td.ok{color:var(--green)}
+  tr.lined td{border-top:2px solid var(--ink)}
+  tr.total td{background:var(--shade);font-weight:900;font-size:20px;height:50px;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+  tr.total .cat{background:var(--shade);font-size:15px}
+  tr.gap td{border-top:5px double var(--ink)}
+  tr > .cat + td, tr > .cat + th, thead tr.r2 th:first-child{border-left:0!important}
+  tr.kb td.cell button{font-size:17px}
+  .mut{color:var(--muted);font-size:12px;font-weight:600}
+
+  /* ---------- Sheet ---------- */
+  .backdrop{position:fixed;inset:0;background:rgba(30,28,20,.4);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+  .sheet{width:100%;max-width:520px;background:var(--paper);border-radius:18px 18px 0 0;
+    padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-top:3px double var(--ink);
+    animation:up .18s ease-out;max-height:90vh;overflow:auto}
+  @keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
+  .sheet h2{margin:0;font-size:21px}
+  .sheet .who{color:var(--muted);margin:2px 0 16px;font-size:14px}
+  .grid{display:grid;gap:8px}
+  .g6{grid-template-columns:repeat(6,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:1fr 1fr}
+  .opt{background:#fff;border:1.5px solid var(--line);border-radius:11px;padding:11px 4px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .opt small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+  .opt.sel{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .opt.sel small{color:#cfcab8}
+  .opt.big{padding:17px 6px;font-size:20px}
+  .opt.zero{color:var(--red)}
+  .row-actions{display:flex;gap:8px;margin-top:14px}
+  .row-actions .btn{margin:0}
+  .btn.danger{border-color:var(--red);color:var(--red)}
+  .note{color:var(--muted);font-size:13px;margin:12px 2px 0;line-height:1.4}
+  .counter{display:flex;align-items:center;justify-content:center;gap:22px;margin:8px 0 6px}
+  .counter button{width:60px;height:60px;border-radius:50%;border:2px solid var(--ink);font-size:28px;font-weight:700;background:#fff}
+  .counter .n{font-size:40px;font-weight:900;min-width:60px;text-align:center;font-family:var(--hand);color:#1a3a8c}
+  .rank{list-style:none;padding:0;margin:6px 0 16px}
+  .rank li{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid var(--line);border-radius:11px;padding:11px 14px;margin-bottom:7px;font-size:17px}
+  .rank li .pl{width:28px;font-weight:800;color:var(--muted)}
+  .rank li.first{border-color:var(--ink);background:var(--hl)}
+  .rank li.first .pl{color:var(--ink)}
+  .rank li .nm{flex:1}
+  .rank li .pt{font-weight:900;font-variant-numeric:tabular-nums}
+  .info{background:var(--paper2);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--muted);margin-bottom:14px;line-height:1.45}
+  .info b{color:var(--ink)}
+</style>
+</head>
+<body>
+
+<!-- Setup -->
+<section id="setup">
+  <div class="logo"><div class="dice">⚄</div><h1>Kniffel</h1></div>
+  <p class="sub">Digitaler Block – du würfelst echt, die App rechnet.</p>
+  <div id="resumeBox" class="resume hidden">
+    <button class="btn primary" id="resumeBtn">Laufendes Spiel fortsetzen</button>
+    <button class="btn danger" id="delBtn">Laufendes Spiel löschen</button>
+  </div>
+
+  <h3>Spieler</h3>
+  <div class="plist" id="plist"></div>
+  <button class="btn ghost" id="addP">＋ Spieler hinzufügen</button>
+
+  <h3>Spielmodus</h3>
+  <div class="modes" id="modes"></div>
+
+  <h3>Weitere Kniffel</h3>
+  <div class="seg" id="kbSeg"></div>
+  <p class="hint" id="kbHint"></p>
+
+  <div class="startwrap"><button class="btn primary" id="startBtn">Spiel starten</button></div>
+</section>
+
+<!-- Game -->
+<section id="game" class="hidden">
+  <header>
+    <div class="title"><span>⚄</span>Kniffel</div>
+    <button class="hbtn" id="homeBtn" aria-label="Hauptmenü">⌂</button>
+    <button class="hbtn" id="undoBtn">↶ Zurück</button>
+    <button class="hbtn" id="menuBtn">☰</button>
+  </header>
+  <div class="turn"><span id="turn"></span><small id="modeTag"></small></div>
+  <div class="chips hidden" id="chips"></div>
+  <div class="wrap"><table id="tbl"></table></div>
+</section>
+
+<div id="modal" class="backdrop hidden"><div class="sheet" id="sheet"></div></div>
+
+<script>
+const CATS = [
+  {id:'1', name:'Einser',  ic:'⚀', type:'up', f:1},
+  {id:'2', name:'Zweier',  ic:'⚁', type:'up', f:2},
+  {id:'3', name:'Dreier',  ic:'⚂', type:'up', f:3},
+  {id:'4', name:'Vierer',  ic:'⚃', type:'up', f:4},
+  {id:'5', name:'Fünfer',  ic:'⚄', type:'up', f:5},
+  {id:'6', name:'Sechser', ic:'⚅', type:'up', f:6},
+  {id:'3k', name:'Dreierpasch', sn:'3er-Pasch', type:'sum', hint:'alle Augen'},
+  {id:'4k', name:'Viererpasch', sn:'4er-Pasch', type:'sum', hint:'alle Augen'},
+  {id:'fh', name:'Full House',    type:'fix', pts:25},
+  {id:'ks', name:'Kleine Straße', sn:'Kl. Straße', type:'fix', pts:30},
+  {id:'gs', name:'Große Straße', sn:'Gr. Straße', type:'fix', pts:40},
+  {id:'kn', name:'Kniffel',       type:'fix', pts:50},
+  {id:'ch', name:'Chance',        type:'sum', hint:'alle Augen'},
+];
+const UP = CATS.filter(c=>c.type==='up');
+const LOW = CATS.filter(c=>c.type!=='up');
+
+const MODES = {
+  classic:{name:'Klassisch', short:'',
+    desc:'Ein Block pro Spieler, Felder in beliebiger Reihenfolge. 13 Runden.',
+    cols:[{lab:'',f:1,ord:'free'}]},
+  triple:{name:'Dreifach-Kniffel', short:'Dreifach',
+    desc:'Drei Spalten pro Spieler: die erste zählt einfach, die zweite doppelt, die dritte dreifach. 39 Runden.',
+    cols:[{lab:'×1',f:1,ord:'free'},{lab:'×2',f:2,ord:'free'},{lab:'×3',f:3,ord:'free'}]},
+  order:{name:'Runter · Hoch · Frei', short:'↓ ↑ frei',
+    desc:'Drei Spalten: ↓ muss von oben nach unten gefüllt werden, ↑ von unten nach oben, die dritte frei. 39 Runden.',
+    cols:[{lab:'↓',f:1,ord:'down'},{lab:'↑',f:1,ord:'up'},{lab:'frei',f:1,ord:'free'}]},
+  forced:{name:'Pflichtreihenfolge', short:'Pflicht',
+    desc:'Ein Block, aber streng von oben nach unten – jeder Wurf muss ins nächste Feld. Glück pur. 13 Runden.',
+    cols:[{lab:'',f:1,ord:'down'}]},
+};
+const KB_OPTS = [
+  {v:0,   lab:'Aus',  hint:'Ein weiterer Kniffel bringt keinen Bonus – er wird einfach in ein freies Feld eingetragen.'},
+  {v:50,  lab:'+50',  hint:'Für jeden weiteren Kniffel gibt es +50, wenn das Kniffel-Feld der Spalte schon 50 hat. Joker: Der Wurf darf zusätzlich voll als Full House oder Straße eingetragen werden.'},
+  {v:100, lab:'+100', hint:'Wie bei Yahtzee: +100 für jeden weiteren Kniffel, wenn das Kniffel-Feld der Spalte schon 50 hat. Joker: Der Wurf darf zusätzlich voll als Full House oder Straße eingetragen werden.'},
+];
+const KEY = 'kniffel-block-v2';
+
+let S = load() || {names:['',''], setMode:'classic', setKb:0, players:[], mode:'classic', kb:0, scores:[], history:[]};
+let lastSet = null, viewP = null;
+window.addEventListener('resize',()=>{ if(!$('game').classList.contains('hidden')) renderGame(); });
+
+function load(){ try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null} }
+function save(){ try{localStorage.setItem(KEY, JSON.stringify(S))}catch(e){} }
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const M = () => MODES[S.mode];
+const NC = () => M().cols.length;
+
+/* ---------- Scoring ---------- */
+function calcCol(sc, f){
+  const up = UP.reduce((a,c)=>a+(sc[c.id]??0),0);
+  const pace = UP.reduce((a,c)=> sc[c.id]==null ? a : a + sc[c.id] - 3*c.f, 0);
+  const filledUp = UP.every(c=>sc[c.id]!=null);
+  const bonus = up>=63 ? 35 : 0;
+  const upAll = up + bonus;
+  const kbPts = S.kb ? (sc.kb||0)*S.kb : 0;
+  const low = LOW.reduce((a,c)=>a+(sc[c.id]??0),0) + kbPts;
+  const col = upAll + low;
+  const upCount = UP.filter(c=>sc[c.id]!=null).length;
+  return {up, pace, filledUp, upCount, bonus, upAll, kbPts, low, col, w: col*f};
+}
+const playerTotal = p => S.scores[p].reduce((a,sc,k)=>a+calcCol(sc, M().cols[k].f).w, 0);
+const filledCount = p => S.scores[p].reduce((a,sc)=>a+CATS.filter(c=>sc[c.id]!=null).length, 0);
+function current(){
+  if(!S.players.length) return -1;
+  let best=-1, min=1e9;
+  S.players.forEach((_,i)=>{ const f=filledCount(i); if(f<min){min=f;best=i} });
+  return min >= CATS.length*NC() ? -1 : best;
+}
+function allowed(p,k,cid){
+  const sc = S.scores[p][k];
+  if(sc[cid]!=null) return true;
+  const o = M().cols[k].ord;
+  if(o==='down') return CATS.find(c=>sc[c.id]==null).id===cid;
+  if(o==='up') return [...CATS].reverse().find(c=>sc[c.id]==null).id===cid;
+  return true;
+}
+
+/* ---------- Setup ---------- */
+function renderSetup(){
+  if(S.players.length && current()!==-1 && !S.names.some(n=>n.trim())) S.names=[...S.players];
+  const el = $('plist'); el.innerHTML='';
+  S.names.forEach((n,i)=>{
+    const r=document.createElement('div'); r.className='prow';
+    r.innerHTML=`<input placeholder="Spieler ${i+1}" value="${esc(n)}" maxlength="14"><button aria-label="entfernen">✕</button>`;
+    r.querySelector('input').oninput=e=>{S.names[i]=e.target.value;save()};
+    r.querySelector('button').onclick=()=>{ if(S.names.length>1){S.names.splice(i,1);save();renderSetup()} };
+    el.appendChild(r);
+  });
+  $('modes').innerHTML = Object.entries(MODES).map(([id,m])=>
+    `<button class="mode${S.setMode===id?' sel':''}" data-m="${id}"><div class="rb"></div><div><b>${m.name}</b><span>${m.desc}</span></div></button>`).join('');
+  $('modes').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.setMode=b.dataset.m;save();renderSetup()});
+  $('kbSeg').innerHTML = KB_OPTS.map(o=>`<button class="${S.setKb===o.v?'sel':''}" data-v="${o.v}">${o.lab}</button>`).join('');
+  $('kbSeg').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{S.setKb=+b.dataset.v;save();renderSetup()});
+  $('kbHint').textContent = KB_OPTS.find(o=>o.v===S.setKb).hint;
+  $('resumeBox').classList.toggle('hidden', !(S.players.length && current()!==-1));
+}
+$('addP').onclick=()=>{ if(S.names.length<8){S.names.push('');save();renderSetup();
+  const ins=document.querySelectorAll('#plist input'); ins[ins.length-1].focus();} };
+$('startBtn').onclick=()=>{
+  const go=()=>{ S.players = S.names.map((n,i)=>n.trim()||`Spieler ${i+1}`);
+  S.mode = S.setMode; S.kb = S.setKb;
+  newScores(); save(); show('game'); };
+  if(S.players.length && current()!==-1) ask('Das laufende Spiel wird verworfen.','Neu starten',go); else go();
+};
+$('resumeBtn').onclick=()=>show('game');
+function deleteGame(){ S.names=[...S.players]; S.players=[]; S.scores=[]; S.history=[]; save(); closeModal(); show('setup'); }
+$('delBtn').onclick=()=>ask('Das laufende Spiel wird endgültig gelöscht. Spielernamen und Einstellungen bleiben erhalten.','Löschen',deleteGame);
+function newScores(){ S.scores = S.players.map(()=>M().cols.map(()=>({}))); S.history=[]; }
+
+function show(which){
+  $('setup').classList.toggle('hidden', which!=='setup');
+  $('game').classList.toggle('hidden', which!=='game');
+  which==='setup' ? renderSetup() : renderGame();
+}
+
+/* ---------- Game table ---------- */
+function renderGame(){
+  const cur = current(), cols = M().cols, nc = cols.length;
+  const C = S.scores.map(cs=>cs.map((sc,k)=>calcCol(sc, cols[k].f)));
+  $('modeTag').textContent = [M().short, S.kb?`Bonus +${S.kb}`:''].filter(Boolean).join(' · ');
+  $('turn').innerHTML = cur===-1 ? 'Spiel beendet 🎉' :
+    `Am Zug: <b>${esc(S.players[cur])}</b> <span style="white-space:nowrap">· ${filledCount(cur)+1}/${13*nc}</span>`;
+  $('undoBtn').disabled = !S.history.length;
+
+  // Passt die Tabelle nicht auf den Bildschirm → einen Spieler zeigen, Leiste zum Umschalten
+  const narrow = window.innerWidth < 420;
+  const catW = narrow ? 108 : 132, cellW = nc>1 ? 52 : 60;
+  const focus = catW + S.players.length*nc*cellW > window.innerWidth;
+  if(viewP!=null && viewP>=S.players.length) viewP=null;
+  const shownP = viewP ?? (cur===-1 ? 0 : cur);
+  const PL = focus ? [shownP] : S.players.map((_,i)=>i);
+  const chips = $('chips');
+  chips.classList.toggle('hidden', !focus);
+  if(focus){
+    chips.innerHTML = S.players.map((n,i)=>`<button class="chip${i===shownP?' on':''}${i===cur?' now':''}" data-v="${i}"><span class="cn">${esc(n)}</span><span class="ct">${playerTotal(i)}</span></button>`).join('');
+    chips.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ viewP=+b.dataset.v===cur?null:+b.dataset.v; renderGame(); });
+    const on = chips.querySelector('.on'); if(on) on.scrollIntoView({inline:'nearest',block:'nearest'});
+  }
+  $('tbl').className = (focus || catW + S.players.length*nc*cellW <= window.innerWidth) ? 'fit' : '';
+  const nm = c => narrow && c.sn ? c.sn : c.name;
+  const tdc = (p,k,extra='') => `${k===0?'pstart ':''}${p===cur?'cur ':''}${extra}`;
+  let h = `<thead class="${nc>1?'two':''}"><tr class="r1"><th class="cat" ${nc>1?'rowspan="2"':''}></th>` +
+    PL.map(p=>`<th colspan="${nc}" class="pstart${p===cur?' cur':''}">${esc(S.players[p])}</th>`).join('') + '</tr>';
+  if(nc>1) h += '<tr class="r2">' + PL.map(p=>cols.map((c,k)=>`<th class="${tdc(p,k)}">${c.lab}</th>`).join('')).join('') + '</tr>';
+  h += '</thead><tbody>';
+
+  const catRow = (c,rc='') => `<tr class="${rc}"><td class="cat">${c.ic?`<span class="ic">${c.ic}</span>`:''}${nm(c)}${
+      c.type==='fix'?`<small>${c.pts} Punkte</small>`: c.hint?`<small>${c.hint}</small>`:''}</td>` +
+    PL.map(p=>cols.map((_,k)=>{
+      const v=S.scores[p][k][c.id], ok=allowed(p,k,c.id);
+      let cls = v==null ? 'empty'+(ok?' ok':' locked') : (v===0?'zero':'');
+      if(lastSet && lastSet.p===p && lastSet.k===k && lastSet.c===c.id) cls+=' flash';
+      return `<td class="cell ${tdc(p,k)}"><button class="${cls}" ${ok?`data-p="${p}" data-k="${k}" data-c="${c.id}"`:'disabled'}>${v==null?'':`<span>${v}</span>`}</button></td>`;
+    }).join('')).join('') + '</tr>';
+
+  const sumRow = (label, fn, cls='') => `<tr class="sum ${cls}"><td class="cat">${label}</td>` +
+    PL.map(p=>cols.map((_,k)=>{ const r=fn(C[p][k]); return `<td class="${tdc(p,k, r.cls||'')}">${r.html}</td>`; }).join('')).join('') + '</tr>';
+
+  UP.forEach(c=> h+=catRow(c));
+  h += sumRow('Summe oben', k=>{
+    const pc = (k.filledUp || k.upCount===0) ? '' : `<span class="pace ${k.pace>=0?'pos':'neg'}">${k.pace>0?'+':''}${k.pace} zu 63</span>`;
+    return {html:k.up+pc};
+  }, 'lined');
+  h += sumRow('Bonus <span class="mut">ab 63</span>', k=>({
+    cls: k.bonus?'ok':'',
+    html: k.bonus ? '35' : (k.filledUp ? '0' : `<span class="mut">noch ${Math.max(0,63-k.up)}</span>`)
+  }), 'bonus');
+  h += sumRow('Gesamt oben', k=>({html:k.upAll}));
+  LOW.forEach((c,i)=> h+=catRow(c, i===0?'gap':''));
+  if(S.kb){
+    h += `<tr class="kb"><td class="cat"><span class="ic">★</span>Kniffel-Bonus<small>+${S.kb} je weiterem</small></td>` +
+      PL.map(p=>cols.map((_,k)=>{
+        const sc=S.scores[p][k], ok=sc.kn===50, n=sc.kb||0;
+        return `<td class="cell ${tdc(p,k)}"><button class="${n?'':'empty'}${ok?'':' locked'}" ${ok?`data-p="${p}" data-k="${k}" data-c="kb"`:'disabled'}>${n?`${n}× <small class="mut">${n*S.kb}</small>`:''}</button></td>`;
+      }).join('')).join('') + '</tr>';
+  }
+  h += sumRow('Gesamt unten', k=>({html:k.low}), 'lined');
+  if(nc>1){
+    h += sumRow('Spalte gesamt', k=>({html:k.col}));
+    if(cols.some(c=>c.f!==1)) h += sumRow('Gewertet', (k)=>({html:k.w}));
+  }
+  h += `<tr class="total"><td class="cat">ENDSUMME</td>` +
+    PL.map(p=>`<td colspan="${nc}" class="pstart">${playerTotal(p)}</td>`).join('') + '</tr></tbody>';
+  $('tbl').innerHTML = h;
+  lastSet = null;
+  const th = document.querySelector('thead th.cur');
+  if(th) th.scrollIntoView({inline:'nearest', block:'nearest'});
+}
+
+$('tbl').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-p]'); if(!b) return;
+  const p=+b.dataset.p, k=+b.dataset.k, c=b.dataset.c;
+  c==='kb' ? openBonus(p,k) : openEntry(p,k,c);
+});
+
+/* ---------- Entry sheets ---------- */
+function headInfo(p,k){
+  const col=M().cols[k], cur=current();
+  let s = esc(S.players[p]);
+  if(NC()>1) s += ` · Spalte ${col.lab}` + (col.f>1?` (zählt ×${col.f})`:'');
+  if(p!==cur && cur!==-1) s += ' · <span style="color:var(--red)">nicht am Zug</span>';
+  return s;
+}
+function openEntry(p,k,cid){
+  const c = CATS.find(x=>x.id===cid), cur = S.scores[p][k][cid];
+  let body = '';
+  if(c.type==='up'){
+    body = `<div class="grid g3">` + [0,1,2,3,4,5].map(n=>{
+      const v=n*c.f;
+      return `<button class="opt big${v===cur?' sel':''}${n===0?' zero':''}" data-v="${v}">${v}<small>${n===0?'streichen':n+'× '+c.ic}</small></button>`;
+    }).join('') + `</div><p class="note">Wie viele ${c.ic} liegen? Tippe die Anzahl.</p>`;
+  } else if(c.type==='fix'){
+    body = `<div class="grid g2">
+      <button class="opt big${cur===c.pts?' sel':''}" data-v="${c.pts}">${c.pts}<small>geschafft</small></button>
+      <button class="opt big zero${cur===0?' sel':''}" data-v="0">0<small>streichen</small></button></div>`;
+    if(S.kb && ['fh','ks','gs'].includes(cid)) body += `<p class="note">Joker-Regel: Ein weiterer Kniffel darf hier mit vollen ${c.pts} Punkten eingetragen werden.</p>`;
+  } else {
+    const nums=[]; for(let v=5; v<=30; v++) nums.push(v);
+    body = `<div class="grid g6">` + nums.map(v=>`<button class="opt${v===cur?' sel':''}" data-v="${v}">${v}</button>`).join('') +
+      `</div><div class="grid g2" style="margin-top:8px"><button class="opt zero${cur===0?' sel':''}" data-v="0">0<small>streichen</small></button></div>
+      <p class="note">Summe aller fünf Würfel eintragen.</p>`;
+  }
+  const actions = `<div class="row-actions">
+    ${cur!=null?'<button class="btn danger" id="clr">Feld leeren</button>':''}
+    <button class="btn" id="cancel">Abbrechen</button></div>`;
+  $('sheet').innerHTML = `<h2>${c.ic?c.ic+' ':''}${c.name}</h2><p class="who">${headInfo(p,k)}</p>${body}${actions}`;
+  openModal();
+  $('sheet').querySelectorAll('[data-v]').forEach(b=> b.onclick=()=>setScore(p,k,cid,+b.dataset.v));
+  $('cancel').onclick=closeModal;
+  if($('clr')) $('clr').onclick=()=>setScore(p,k,cid,null);
+}
+function openBonus(p,k){
+  let n = S.scores[p][k].kb||0;
+  const draw = ()=>{
+    $('sheet').innerHTML = `<h2>★ Kniffel-Bonus</h2><p class="who">${headInfo(p,k)}</p>
+      <div class="counter"><button id="minus">−</button><div class="n">${n}</div><button id="plus">＋</button></div>
+      <p class="note" style="text-align:center">Weitere Kniffel · je +${S.kb} = <b>${n*S.kb} Punkte</b><br>Den Wurf zusätzlich wie gewohnt in ein freies Feld eintragen.</p>
+      <div class="row-actions"><button class="btn" id="cancel">Abbrechen</button><button class="btn primary" id="ok">Übernehmen</button></div>`;
+    $('minus').onclick=()=>{ if(n>0){n--;draw()} };
+    $('plus').onclick=()=>{ n++; draw(); };
+    $('cancel').onclick=closeModal;
+    $('ok').onclick=()=>setScore(p,k,'kb', n||null);
+  };
+  draw(); openModal();
+}
+function ask(msg, yesLabel, onYes){
+  $('sheet').innerHTML = `<h2>Sicher?</h2><p class="who">${msg}</p>
+    <div class="row-actions"><button class="btn" id="no">Abbrechen</button><button class="btn primary" id="yes">${yesLabel}</button></div>`;
+  openModal();
+  $('no').onclick=closeModal;
+  $('yes').onclick=()=>{ closeModal(); onYes(); };
+}
+function openModal(){ $('modal').classList.remove('hidden'); }
+function closeModal(){ $('modal').classList.add('hidden'); }
+$('modal').addEventListener('click', e=>{ if(e.target.id==='modal') closeModal(); });
+
+function setScore(p,k,cid,v){
+  const sc = S.scores[p][k], prev = sc[cid]===undefined ? null : sc[cid];
+  if(prev===v){ closeModal(); return; }
+  S.history.push({p,k,c:cid,prev});
+  if(v==null) delete sc[cid]; else sc[cid]=v;
+  // Kniffel-Feld nicht mehr 50 → Bonus verfällt
+  if(cid==='kn' && v!==50 && sc.kb){ delete sc.kb; }
+  lastSet = v==null ? null : {p,k,c:cid};
+  viewP = null;
+  save(); closeModal(); renderGame();
+  if(current()===-1) setTimeout(showEnd, 350);
+}
+$('undoBtn').onclick=()=>{
+  const h=S.history.pop(); if(!h) return;
+  const sc=S.scores[h.p][h.k];
+  if(h.prev==null) delete sc[h.c]; else sc[h.c]=h.prev;
+  lastSet = h.prev==null?null:{p:h.p,k:h.k,c:h.c};
+  save(); renderGame();
+};
+
+/* ---------- End & menu ---------- */
+function rankHtml(){
+  const r = S.players.map((n,i)=>({n,t:playerTotal(i)})).sort((a,b)=>b.t-a.t);
+  let place=0,last=null;
+  return '<ol class="rank">' + r.map((x,i)=>{
+    if(x.t!==last){place=i+1;last=x.t}
+    return `<li class="${place===1?'first':''}"><span class="pl">${place}.</span><span class="nm">${esc(x.n)}</span><span class="pt">${x.t}</span></li>`;
+  }).join('') + '</ol>';
+}
+function modeInfo(){
+  return `<div class="info"><b>${M().name}</b> – ${M().desc}<br>Weitere Kniffel: <b>${S.kb?'+'+S.kb+' je Kniffel':'kein Bonus'}</b></div>`;
+}
+function showEnd(){
+  const r = S.players.map((n,i)=>({n,t:playerTotal(i)})).sort((a,b)=>b.t-a.t);
+  $('sheet').innerHTML = `<h2>🏆 ${esc(r[0].n)} gewinnt!</h2><p class="who">Endstand</p>${rankHtml()}
+    <button class="btn primary" id="again">Revanche (gleiche Einstellungen)</button>
+    <button class="btn" id="toSetup">Spieler / Modus ändern</button>
+    <button class="btn ghost" id="cancel">Block ansehen</button>`;
+  openModal();
+  $('again').onclick=rematch; $('toSetup').onclick=toSetup; $('cancel').onclick=closeModal;
+}
+function rematch(){ newScores(); save(); closeModal(); renderGame(); }
+function toSetup(){ S.names=[...S.players]; S.setMode=S.mode; S.setKb=S.kb; S.players=[]; S.scores=[]; S.history=[]; save(); closeModal(); show('setup'); }
+
+$('homeBtn').onclick=()=>show('setup');
+$('menuBtn').onclick=()=>{
+  const running = current()!==-1;
+  $('sheet').innerHTML = `<h2>Menü</h2><p class="who">Zwischenstand</p>${rankHtml()}${modeInfo()}
+    <button class="btn primary" id="again">${running?'Neues Spiel (gleiche Einstellungen)':'Revanche'}</button>
+    <button class="btn" id="toSetup">Zum Hauptmenü</button>
+    ${running?'<button class="btn danger" id="delGame">Spiel löschen</button>':''}
+    <button class="btn ghost" id="cancel">Schließen</button>`;
+  openModal();
+  $('again').onclick=()=>{ running ? ask('Das aktuelle Spiel wird verworfen.','Neues Spiel',rematch) : rematch(); };
+  $('toSetup').onclick=()=>{ closeModal(); show('setup'); };
+  if($('delGame')) $('delGame').onclick=()=>ask('Das laufende Spiel wird endgültig gelöscht.','Löschen',deleteGame);
+  $('cancel').onclick=closeModal;
+};
+
+show(S.players.length ? 'game' : 'setup');
+</script>
+</body>
+</html>
